@@ -10,6 +10,7 @@ import { ProgressDashboard } from '@/components/dashboard/progress-dashboard';
 import { TaskAssignment } from '@/components/tasks/task-assignment';
 import { TaskManagementDialog } from '@/components/tasks/task-management-dialog';
 import { MaterialsManagementDialog } from '@/components/materials/materials-management-dialog';
+import { SitePlanManagement } from '@/components/site-plan/site-plan-management';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PackageSearch, Download, Info } from 'lucide-react';
@@ -79,7 +80,21 @@ export function ContractorDashboard({ tasks, sitePlans, materials, activeSection
           </div>
         );
       case '#site-plans':
-        return currentSitePlan ? <SitePlanDisplay sitePlan={currentSitePlan} tasks={tasks} currentRole="contractor" /> : <p>No site plans relevant to your tasks.</p>;
+        return (
+          <div className="space-y-6">
+            <SitePlanManagement />
+            {currentSitePlan && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Current Site Plan View</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <SitePlanDisplay sitePlan={currentSitePlan} tasks={tasks} currentRole="contractor" />
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        );
        case '#inventory':
         return <Card><CardHeader><CardTitle>Inventory Overview</CardTitle></CardHeader><CardContent><p>View material stock levels and request history.</p><ul className="list-disc pl-5 mt-2">{materials.slice(0,5).map(m => <li key={m.id}>{m.name} ({m.quantity} {m.unit}) - <span className={`font-semibold ${m.status === 'low-stock' ? 'text-yellow-600' : m.status === 'out-of-stock' ? 'text-red-600' : 'text-green-600'}`}>{m.status}</span></li>)}</ul></CardContent></Card>;
       case '#calendar':

@@ -3,8 +3,16 @@ export type UserRole = 'admin' | 'engineer' | 'contractor' | 'worker';
 export type TaskStatus = 'not-started' | 'in-progress' | 'pending-verification' | 'completed';
 export type TaskPriority = 'low' | 'medium' | 'high';
 
+export interface MaterialAllocation {
+  materialName: string;
+  needed: number;
+  allocated: number;
+  unit: string;
+}
+
 export interface Task {
   id: string;
+  taskId: string; // Manual unique task ID (e.g., TSK-001)
   title: string;
   description: string;
   projectId: string;
@@ -23,6 +31,7 @@ export interface Task {
   comments?: string;
   sitePlanZone?: string; // ID or coordinates for site plan
   materialRequirements?: string[];
+  materials?: MaterialAllocation[]; // Material tracking
 }
 
 export interface SitePlan {
@@ -48,6 +57,7 @@ export interface Material {
 
 export interface User {
   id: string;
+  workerId?: string; // Manual worker/engineer ID (e.g., WRK-001, ENG-001)
   name: string;
   email: string;
   role: UserRole;

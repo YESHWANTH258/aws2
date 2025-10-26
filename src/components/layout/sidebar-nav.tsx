@@ -32,6 +32,7 @@ const navItems: NavItem[] = [
   { href: '#assign-tasks', label: 'Assign Tasks', icon: UserPlus, roles: ['contractor'], tooltip: "Assign Tasks to Team" },
   { href: '#tickets', label: 'Tickets', icon: Ticket, roles: ['engineer', 'worker'], tooltip: "Raise & Manage Tickets" },
   { href: '#site-plans', label: 'Site Plans', icon: MapPinned, roles: ['engineer', 'contractor', 'worker'], tooltip: "View Blueprints" },
+  { href: '#materials', label: 'My Materials', icon: Package, roles: ['worker'], tooltip: "Query Material Allocations" },
   { href: '#progress', label: 'Progress', icon: TrendingUp, roles: ['engineer', 'contractor'], tooltip: "Track Progress" },
   { href: '#inventory', label: 'Inventory', icon: Package, roles: ['engineer', 'contractor'], tooltip: "Manage Materials" },
   { href: '#calendar', label: 'Calendar', icon: CalendarDays, roles: ['engineer', 'contractor'], tooltip: "Schedule" },

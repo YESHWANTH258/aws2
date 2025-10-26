@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -77,10 +77,12 @@ export function MyTasks({ currentUser, className }: MyTasksProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  // Filter tasks assigned to current user
-  const myTasks = tasks.filter(task => 
-    task.assignedTo.includes(currentUser.id) || 
-    (currentUser.role === 'engineer' && task.assignedBy === currentUser.id)
+  // Filter tasks assigned to current user - using useMemo to prevent infinite loops
+  const myTasks = useMemo(() => 
+    tasks.filter(task => 
+      task.assignedTo.includes(currentUser.id) || 
+      (currentUser.role === 'engineer' && task.assignedBy === currentUser.id)
+    ), [tasks, currentUser.id, currentUser.role]
   );
 
   useEffect(() => {

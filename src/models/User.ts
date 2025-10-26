@@ -6,6 +6,12 @@ export interface IUser extends Omit<UserType, 'id'>, Document {
 }
 
 const UserSchema = new Schema<IUser>({
+  workerId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+  },
   name: {
     type: String,
     required: true,
@@ -21,6 +27,7 @@ const UserSchema = new Schema<IUser>({
 });
 
 // Create indexes
+UserSchema.index({ workerId: 1 });
 UserSchema.index({ role: 1 });
 UserSchema.index({ name: 1 });
 

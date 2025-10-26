@@ -9,12 +9,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Plus } from 'lucide-react';
+import { CalendarIcon, Plus, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { createTask } from '@/app/tasks/actions';
 import { useToast } from '@/hooks/use-toast';
-import type { Task, UserRole } from '@/types';
+import type { Task, UserRole, MaterialAllocation } from '@/types';
 
 interface CreateTaskDialogProps {
   onTaskCreated?: (task: Task) => void;
@@ -27,11 +27,20 @@ export function CreateTaskDialog({ onTaskCreated }: CreateTaskDialogProps) {
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
+    taskId: '',
     title: '',
     description: '',
     assignedTo: '',
     assigneeRole: '' as UserRole | '',
     sitePlanZone: '',
+  });
+
+  const [materials, setMaterials] = useState<MaterialAllocation[]>([]);
+  const [newMaterial, setNewMaterial] = useState({
+    materialName: '',
+    needed: 0,
+    allocated: 0,
+    unit: '',
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,6 +53,7 @@ export function CreateTaskDialog({ onTaskCreated }: CreateTaskDialogProps) {
         status: 'not-started' as const,
         dueDate: dueDate?.toISOString(),
         assigneeRole: formData.assigneeRole as UserRole,
+        materials: materials,
       };
 
       const newTask = await createTask(taskData);
@@ -55,12 +65,14 @@ export function CreateTaskDialog({ onTaskCreated }: CreateTaskDialogProps) {
 
       setOpen(false);
       setFormData({
+        taskId: '',
         title: '',
         description: '',
         assignedTo: '',
         assigneeRole: '',
         sitePlanZone: '',
       });
+      setMaterials([]);
       setDueDate(undefined);
 
       if (onTaskCreated) {
@@ -93,7 +105,17 @@ export function CreateTaskDialog({ onTaskCreated }: CreateTaskDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
+          <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid gap-2">
+              <Label htmlFor="taskId">Task ID</Label>
+              <Input
+                id="taskId"
+                value={formData.taskId}
+                onChange={(e) => setFormData({ ...formData, taskId: e.target.value })}
+                placeholder="e.g., TSK-001"
+                required
+              />
+            </div>
             <div className="grid gap-2">
               <Label htmlFor="title">Task Title</Label>
               <Input
@@ -169,6 +191,66 @@ export function CreateTaskDialog({ onTaskCreated }: CreateTaskDialogProps) {
                   />
                 </PopoverContent>
               </Popover>
+            </div>
+            
+            {/* Materials Section */}
+            <div className="grid gap-2">
+              <Label className="text-base font-semibold">Materials Required</Label>
+              <div className="space-y-2">
+                {materials.map((mat, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-2 border rounded">
+                    <div className="flex-1 text-sm">
+                      <span className="font-medium">{mat.materialName}</span>: {mat.needed} {mat.unit} needed, {mat.allocated} allocated
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setMaterials(materials.filter((_, i) => i !== idx))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="grid grid-cols-4 gap-2">
+                  <Input
+                    placeholder="Material name"
+                    value={newMaterial.materialName}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, materialName: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Needed"
+                    value={newMaterial.needed || ''}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, needed: parseFloat(e.target.value) || 0 })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Allocated"
+                    value={newMaterial.allocated || ''}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, allocated: parseFloat(e.target.value) || 0 })}
+                  />
+                  <Input
+                    placeholder="Unit"
+                    value={newMaterial.unit}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, unit: e.target.value })}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (newMaterial.materialName && newMaterial.unit) {
+                      setMaterials([...materials, newMaterial]);
+                      setNewMaterial({ materialName: '', needed: 0, allocated: 0, unit: '' });
+                    }
+                  }}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Material
+                </Button>
+              </div>
             </div>
           </div>
           <DialogFooter>

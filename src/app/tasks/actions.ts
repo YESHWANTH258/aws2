@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 const convertToTask = (doc: any): Task => {
   return {
     id: doc._id.toString(),
+    taskId: doc.taskId,
     title: doc.title,
     description: doc.description,
     status: doc.status,
@@ -20,6 +21,7 @@ const convertToTask = (doc: any): Task => {
     completionPhotoUrl: doc.completionPhotoUrl,
     comments: doc.comments,
     sitePlanZone: doc.sitePlanZone,
+    materials: doc.materials || [],
   };
 };
 

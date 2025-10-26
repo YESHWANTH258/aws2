@@ -3,6 +3,7 @@ import type { Material } from '@/types';
 import connectDB from '@/lib/mongodb';
 import { Material as MaterialModel } from '@/models/Material';
 import { revalidatePath } from 'next/cache';
+import mongoose from 'mongoose';
 
 // Helper function to convert MongoDB document to Material type
 const convertToMaterial = (doc: any): Material => {
@@ -60,13 +61,14 @@ export async function updateMaterialQuantity(materialId: string, quantity: numbe
       status = 'low-stock';
     }
     
-    // Handle both MongoDB ObjectIds and legacy string IDs
-    let query;
-    if (materialId.match(/^[0-9a-fA-F]{24}$/)) {
-      // Valid MongoDB ObjectId
+    // Check if materialId is a valid MongoDB ObjectId
+    let query: any;
+    
+    if (mongoose.Types.ObjectId.isValid(materialId)) {
+      // If valid ObjectId, search by _id
       query = { _id: materialId };
     } else {
-      // Legacy ID or name-based lookup
+      // Otherwise, search by name
       query = { name: materialId };
     }
     
@@ -84,7 +86,7 @@ export async function updateMaterialQuantity(materialId: string, quantity: numbe
     return convertToMaterial(updatedMaterial);
   } catch (error) {
     console.error("Error updating material quantity in MongoDB:", error);
-    throw new Error('Failed to update material quantity in MongoDB.');
+    throw new Error(`Failed to update material quantity: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

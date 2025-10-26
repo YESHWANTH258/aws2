@@ -10,7 +10,10 @@ const convertToSitePlan = (doc: any): SitePlan => {
     id: doc._id.toString(),
     name: doc.name,
     imageUrl: doc.imageUrl,
-    annotations: doc.annotations,
+    annotations: doc.annotations.map((ann: any) => {
+      const { _id, ...rest } = ann;
+      return rest;
+    }),
   };
 };
 
@@ -78,5 +81,20 @@ export async function getSitePlanById(sitePlanId: string): Promise<SitePlan | nu
   } catch (error) {
     console.error("Error fetching site plan by ID from MongoDB:", error);
     return null;
+  }
+}
+
+export async function deleteSitePlan(sitePlanId: string): Promise<boolean> {
+  console.log("Server Action: deleteSitePlan called for site plan:", sitePlanId);
+  try {
+    await connectDB();
+    
+    const result = await SitePlanModel.findByIdAndDelete(sitePlanId);
+    revalidatePath('/');
+    
+    return !!result;
+  } catch (error) {
+    console.error("Error deleting site plan from MongoDB:", error);
+    throw new Error('Failed to delete site plan from MongoDB.');
   }
 }

@@ -11,8 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { generateTaskId } from '@/lib/id-generators';
-import { Plus, Users, Calendar, CheckCircle } from 'lucide-react';
-import type { Task, User, UserRole } from '@/types';
+import { Plus, Users, Calendar, CheckCircle, Package, Trash2 } from 'lucide-react';
+import type { Task, User, UserRole, MaterialAllocation, SitePlan } from '@/types';
+import { getSitePlans } from '@/app/site-plans/actions';
 
 interface TaskAssignmentProps {
   onTaskAssigned?: (task: Task) => void;
@@ -79,15 +80,30 @@ const mockUsers: User[] = [
 
 export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProps) {
   const [title, setTitle] = useState('');
+  const [taskId, setTaskId] = useState('');
   const [description, setDescription] = useState('');
   const [assignedTo, setAssignedTo] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<'high' | 'medium' | 'low'>('medium');
+  const [selectedSitePlan, setSelectedSitePlan] = useState('');
   const [sitePlanZone, setSitePlanZone] = useState('');
   const [estimatedHours, setEstimatedHours] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [recentTasks, setRecentTasks] = useState<Task[]>([]);
+  const [sitePlans, setSitePlans] = useState<SitePlan[]>([]);
+  const [materials, setMaterials] = useState<MaterialAllocation[]>([]);
+  const [newMaterial, setNewMaterial] = useState<MaterialAllocation>({
+    materialName: '',
+    needed: 0,
+    allocated: 0,
+    unit: '',
+  });
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Fetch site plans
+    getSitePlans().then(setSitePlans).catch(console.error);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,8 +123,11 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
       const taskId = generateTaskId();
       console.log('Generated Task ID:', taskId);
 
+      const generatedId = generateTaskId();
+      
       const newTask: Task = {
-        id: taskId,
+        id: generatedId,
+        taskId: taskId || generatedId,
         title,
         description,
         projectId: 'PRJ-001', // In real app, this would be dynamic
@@ -118,9 +137,10 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
         priority: priority,
         dueDate: new Date(dueDate).toISOString(),
         createdAt: new Date().toISOString(),
-        sitePlanZone: sitePlanZone || 'general-area',
+        sitePlanZone: selectedSitePlan || sitePlanZone || 'general-area',
         estimatedHours: estimatedHours ? parseInt(estimatedHours) : undefined,
-        progress: 0
+        progress: 0,
+        materials: materials.length > 0 ? materials : undefined,
       };
 
       // In real app, this would save to database
@@ -134,12 +154,16 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
 
       // Reset form
       setTitle('');
+      setTaskId('');
       setDescription('');
       setAssignedTo([]);
       setDueDate('');
       setPriority('medium');
+      setSelectedSitePlan('');
       setSitePlanZone('');
       setEstimatedHours('');
+      setMaterials([]);
+      setNewMaterial({ materialName: '', needed: 0, allocated: 0, unit: '' });
 
       const assignedUsers = mockUsers.filter(u => assignedTo.includes(u.id));
       const assignedNames = assignedUsers.map(u => u.name).join(', ');
@@ -206,13 +230,12 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
             {/* Task Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="title">Task Title *</Label>
+                <Label htmlFor="taskId">Task ID (Optional)</Label>
                 <Input
-                  id="title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Foundation Pouring - Section A"
-                  required
+                  id="taskId"
+                  value={taskId}
+                  onChange={(e) => setTaskId(e.target.value)}
+                  placeholder="e.g., TSK-001 (auto-generated if empty)"
                 />
               </div>
               <div>
@@ -225,6 +248,17 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
                   required
                 />
               </div>
+            </div>
+
+            <div>
+              <Label htmlFor="title">Task Title *</Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Foundation Pouring - Section A"
+                required
+              />
             </div>
 
             <div>
@@ -301,6 +335,21 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
+                <Label htmlFor="site-plan">Site Plan</Label>
+                <Select value={selectedSitePlan} onValueChange={setSelectedSitePlan}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a site plan" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sitePlans.map((plan) => (
+                      <SelectItem key={plan.id} value={plan.id}>
+                        {plan.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label htmlFor="site-zone">Site Plan Zone</Label>
                 <Input
                   id="site-zone"
@@ -309,6 +358,9 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
                   placeholder="e.g., Zone-A, Floor-2-East"
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="estimated-hours">Estimated Hours</Label>
                 <Input
@@ -319,6 +371,69 @@ export function TaskAssignment({ onTaskAssigned, className }: TaskAssignmentProp
                   placeholder="e.g., 8"
                   min="1"
                 />
+              </div>
+            </div>
+
+            {/* Material Allocation */}
+            <div className="border-t pt-4">
+              <Label className="text-base font-semibold flex items-center gap-2 mb-3">
+                <Package className="h-4 w-4" />
+                Material Allocation
+              </Label>
+              <div className="space-y-3">
+                {materials.map((mat, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-3 border rounded-lg">
+                    <div className="flex-1 text-sm">
+                      <span className="font-medium">{mat.materialName}</span>: {mat.needed} {mat.unit} needed, {mat.allocated} allocated
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setMaterials(materials.filter((_, i) => i !== idx))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="grid grid-cols-4 gap-2">
+                  <Input
+                    placeholder="Material name"
+                    value={newMaterial.materialName}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, materialName: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Needed"
+                    value={newMaterial.needed || ''}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, needed: parseFloat(e.target.value) || 0 })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Allocated"
+                    value={newMaterial.allocated || ''}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, allocated: parseFloat(e.target.value) || 0 })}
+                  />
+                  <Input
+                    placeholder="Unit"
+                    value={newMaterial.unit}
+                    onChange={(e) => setNewMaterial({ ...newMaterial, unit: e.target.value })}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (newMaterial.materialName && newMaterial.unit) {
+                      setMaterials([...materials, newMaterial]);
+                      setNewMaterial({ materialName: '', needed: 0, allocated: 0, unit: '' });
+                    }
+                  }}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Material
+                </Button>
               </div>
             </div>
 

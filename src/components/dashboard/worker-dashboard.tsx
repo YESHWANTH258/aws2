@@ -6,10 +6,10 @@ import { SitePlanDisplay } from '@/components/site-plan/site-plan-display';
 import { AiCommentRouter } from '@/components/comments/ai-comment-router';
 import { PhotoUpload } from '@/components/tasks/photo-upload';
 import { TaskComments } from '@/components/tasks/task-comments';
+import { MaterialQuery } from '@/components/materials/material-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Camera, PackagePlusIcon, Info, Ticket, MessageSquare } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Camera, PackagePlusIcon, Ticket, MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 
@@ -151,6 +151,12 @@ export function WorkerDashboard({ tasks, sitePlans, activeSection }: WorkerDashb
         return currentSitePlan ? <SitePlanDisplay sitePlan={currentSitePlan} tasks={tasks} currentRole="worker" /> : <p>No site plan sections relevant to your tasks.</p>;
       case '#ai-comments':
         return <AiCommentRouter />;
+      case '#materials':
+        return (
+          <div className="space-y-6">
+            <MaterialQuery defaultWorkerId={mockCurrentUser.id} />
+          </div>
+        );
       case '#settings':
         return <Card><CardHeader><CardTitle>Settings</CardTitle></CardHeader><CardContent><p>View your profile and preferences.</p></CardContent></Card>;
       default:
@@ -160,13 +166,6 @@ export function WorkerDashboard({ tasks, sitePlans, activeSection }: WorkerDashb
 
   return (
     <div className="space-y-6">
-      <Alert variant="default" className="mb-4">
-        <Info className="h-4 w-4" />
-        <AlertTitle>Using Mock Data</AlertTitle>
-        <AlertDescription>
-          Please note: The data displayed in this dashboard (tasks, site plans, etc.) is currently sample data for demonstration purposes. Changes are not saved persistently as no backend database is configured yet.
-        </AlertDescription>
-      </Alert>
       {renderSection()}
     </div>
   );

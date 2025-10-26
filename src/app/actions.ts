@@ -1,6 +1,10 @@
 'use server';
 import { processCommentWithAI } from '@/lib/ai-service';
 import type { RouteCommentInput, RouteCommentOutput } from '@/ai/flows/route-comments';
+import { queryMaterials, type QueryMaterialsInput, type QueryMaterialsOutput } from '@/ai/flows/query-materials';
+import { getTaskById } from '@/app/tasks/actions';
+import connectDB from '@/lib/mongodb';
+import { Task as TaskModel } from '@/models/Task';
 
 export async function handleCommentSubmission(input: RouteCommentInput): Promise<RouteCommentOutput> {
   try {
@@ -63,5 +67,55 @@ function mapRouteToCategory(routedTo: string): 'request' | 'notification' | 'saf
       return 'notification';
     default:
       return 'record';
+  }
+}
+
+// Server action for querying material allocations
+export async function handleMaterialQuery(input: { taskId: string; workerId: string }): Promise<QueryMaterialsOutput> {
+  try {
+    console.log('Querying materials for:', input);
+    
+    // Connect to database
+    await connectDB();
+    
+    // Find task by taskId (not MongoDB _id)
+    const task = await TaskModel.findOne({ taskId: input.taskId }).lean();
+    
+    if (!task) {
+      throw new Error(`Task with ID ${input.taskId} not found`);
+    }
+    
+    // Check if task has materials
+    if (!task.materials || task.materials.length === 0) {
+      return {
+        summary: `Task ${input.taskId} currently has no materials allocated.`,
+        materials: [],
+        recommendations: 'No materials have been added to this task yet. Please add material requirements when creating or updating the task.',
+      };
+    }
+    
+    // Prepare task data for AI
+    const taskData = JSON.stringify({
+      taskId: task.taskId,
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      materials: task.materials,
+    });
+    
+    // Call AI flow
+    const queryInput: QueryMaterialsInput = {
+      taskId: input.taskId,
+      workerId: input.workerId,
+      taskData,
+    };
+    
+    const result = await queryMaterials(queryInput);
+    console.log('AI material query result:', result);
+    
+    return result;
+  } catch (error) {
+    console.error('Error querying materials:', error);
+    throw new Error(`Failed to query materials: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

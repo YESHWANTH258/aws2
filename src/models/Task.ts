@@ -6,6 +6,12 @@ export interface ITask extends Omit<TaskType, 'id'>, Document {
 }
 
 const TaskSchema = new Schema<ITask>({
+  taskId: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true,
+  },
   title: {
     type: String,
     required: true,
@@ -47,11 +53,18 @@ const TaskSchema = new Schema<ITask>({
     type: String,
     trim: true,
   },
+  materials: [{
+    materialName: { type: String, required: true },
+    needed: { type: Number, required: true },
+    allocated: { type: Number, default: 0 },
+    unit: { type: String, required: true },
+  }],
 }, {
   timestamps: true, // This adds createdAt and updatedAt automatically
 });
 
 // Create indexes for better query performance
+TaskSchema.index({ taskId: 1 });
 TaskSchema.index({ status: 1 });
 TaskSchema.index({ assignedTo: 1 });
 TaskSchema.index({ dueDate: 1 });
